@@ -5,6 +5,7 @@ import AuthenticationsTableTestHelper from '../../../../tests/AuthenticationsTab
 import ThreadsTableTestHelper from '../../../../tests/ThreadsTableTestHelper.js';
 import CommentsTableTestHelper from '../../../../tests/CommentsTableTestHelper.js';
 import RepliesTableTestHelper from '../../../../tests/RepliesTableTestHelper.js';
+import CommentLikesTableTestHelper from '../../../../tests/CommentLikesTableTestHelper.js';
 import container from '../../container.js';
 import createServer from '../createServer.js';
 
@@ -23,6 +24,7 @@ describe('HTTP Threads, Comments, and Replies API', () => {
 
   beforeEach(async () => {
     await RepliesTableTestHelper.cleanTable();
+    await CommentLikesTableTestHelper.cleanTable();
     await CommentsTableTestHelper.cleanTable();
     await ThreadsTableTestHelper.cleanTable();
     await UsersTableTestHelper.cleanTable();
@@ -50,6 +52,7 @@ describe('HTTP Threads, Comments, and Replies API', () => {
 
   afterEach(async () => {
     await RepliesTableTestHelper.cleanTable();
+    await CommentLikesTableTestHelper.cleanTable();
     await CommentsTableTestHelper.cleanTable();
     await ThreadsTableTestHelper.cleanTable();
     await UsersTableTestHelper.cleanTable();
@@ -437,11 +440,13 @@ describe('HTTP Threads, Comments, and Replies API', () => {
       expect(thread.comments[0].id).toEqual('comment-1');
       expect(thread.comments[0].content).toEqual('comment 1');
       expect(thread.comments[0].username).toEqual('dicoding');
+      expect(thread.comments[0].likeCount).toEqual(0);
       expect(thread.comments[0].replies).toHaveLength(2);
 
       expect(thread.comments[1].id).toEqual('comment-2');
       expect(thread.comments[1].content).toEqual('**komentar telah dihapus**');
       expect(thread.comments[1].username).toEqual('dicoding');
+      expect(thread.comments[1].likeCount).toEqual(0);
       expect(thread.comments[1].replies).toHaveLength(0);
 
       // Replies assertions
@@ -458,6 +463,88 @@ describe('HTTP Threads, Comments, and Replies API', () => {
       // Action
       const response = await request(app)
         .get('/threads/thread-999');
+
+      // Assert
+      expect(response.status).toEqual(404);
+      expect(response.body.status).toEqual('fail');
+    });
+  });
+
+  describe('when PUT /threads/{threadId}/comments/{commentId}/likes', () => {
+    it('should response 200 and success status when liking comment', async () => {
+      // Arrange
+      await ThreadsTableTestHelper.addThread({ id: 'thread-123', owner: userId });
+      await CommentsTableTestHelper.addComment({ id: 'comment-123', threadId: 'thread-123', owner: userId });
+
+      // Action
+      const response = await request(app)
+        .put('/threads/thread-123/comments/comment-123/likes')
+        .set('Authorization', `Bearer ${accessToken}`);
+
+      // Assert
+      expect(response.status).toEqual(200);
+      expect(response.body.status).toEqual('success');
+
+      const likes = await CommentLikesTableTestHelper.findLikes('comment-123', userId);
+      expect(likes).toHaveLength(1);
+    });
+
+    it('should response 200 and success status when unliking comment', async () => {
+      // Arrange
+      await ThreadsTableTestHelper.addThread({ id: 'thread-123', owner: userId });
+      await CommentsTableTestHelper.addComment({ id: 'comment-123', threadId: 'thread-123', owner: userId });
+      await CommentLikesTableTestHelper.addLike({ id: 'like-123', commentId: 'comment-123', owner: userId });
+
+      // Action
+      const response = await request(app)
+        .put('/threads/thread-123/comments/comment-123/likes')
+        .set('Authorization', `Bearer ${accessToken}`);
+
+      // Assert
+      expect(response.status).toEqual(200);
+      expect(response.body.status).toEqual('success');
+
+      const likes = await CommentLikesTableTestHelper.findLikes('comment-123', userId);
+      expect(likes).toHaveLength(0);
+    });
+
+    it('should response 401 when missing access token', async () => {
+      // Arrange
+      await ThreadsTableTestHelper.addThread({ id: 'thread-123', owner: userId });
+      await CommentsTableTestHelper.addComment({ id: 'comment-123', threadId: 'thread-123', owner: userId });
+
+      // Action
+      const response = await request(app)
+        .put('/threads/thread-123/comments/comment-123/likes');
+
+      // Assert
+      expect(response.status).toEqual(401);
+      expect(response.body.status).toEqual('fail');
+    });
+
+    it('should response 404 when thread not found', async () => {
+      // Arrange
+      await ThreadsTableTestHelper.addThread({ id: 'thread-123', owner: userId });
+      await CommentsTableTestHelper.addComment({ id: 'comment-123', threadId: 'thread-123', owner: userId });
+
+      // Action
+      const response = await request(app)
+        .put('/threads/thread-999/comments/comment-123/likes')
+        .set('Authorization', `Bearer ${accessToken}`);
+
+      // Assert
+      expect(response.status).toEqual(404);
+      expect(response.body.status).toEqual('fail');
+    });
+
+    it('should response 404 when comment not found', async () => {
+      // Arrange
+      await ThreadsTableTestHelper.addThread({ id: 'thread-123', owner: userId });
+
+      // Action
+      const response = await request(app)
+        .put('/threads/thread-123/comments/comment-999/likes')
+        .set('Authorization', `Bearer ${accessToken}`);
 
       // Assert
       expect(response.status).toEqual(404);

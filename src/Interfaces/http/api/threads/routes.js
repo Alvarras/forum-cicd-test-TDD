@@ -38,6 +38,8 @@ const createThreadsRouter = (handler, container) => {
   router.post('/:threadId/comments/:commentId/replies', authMiddleware, handler.postReplyHandler);
   router.delete('/:threadId/comments/:commentId/replies/:replyId', authMiddleware, handler.deleteReplyHandler);
 
+  router.put('/:threadId/comments/:commentId/likes', authMiddleware, handler.putCommentLikeHandler);
+
   return router;
 };
 

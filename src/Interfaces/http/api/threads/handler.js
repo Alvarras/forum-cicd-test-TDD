@@ -4,6 +4,7 @@ import DeleteCommentUseCase from '../../../../Applications/use_case/DeleteCommen
 import AddReplyUseCase from '../../../../Applications/use_case/AddReplyUseCase.js';
 import DeleteReplyUseCase from '../../../../Applications/use_case/DeleteReplyUseCase.js';
 import GetThreadDetailUseCase from '../../../../Applications/use_case/GetThreadDetailUseCase.js';
+import ToggleLikeCommentUseCase from '../../../../Applications/use_case/ToggleLikeCommentUseCase.js';
 
 class ThreadsHandler {
   constructor(container) {
@@ -15,6 +16,8 @@ class ThreadsHandler {
     this.postReplyHandler = this.postReplyHandler.bind(this);
     this.deleteReplyHandler = this.deleteReplyHandler.bind(this);
     this.getThreadByIdHandler = this.getThreadByIdHandler.bind(this);
+    this.putCommentLikeHandler = this.putCommentLikeHandler.bind(this);
+
   }
 
   async postThreadHandler(req, res, next) {
@@ -111,6 +114,21 @@ class ThreadsHandler {
         data: {
           thread,
         },
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async putCommentLikeHandler(req, res, next) {
+    try {
+      const toggleLikeCommentUseCase = this._container.getInstance(ToggleLikeCommentUseCase.name);
+      const { threadId, commentId } = req.params;
+      const { id: owner } = req.auth;
+      await toggleLikeCommentUseCase.execute(threadId, commentId, owner);
+
+      res.status(200).json({
+        status: 'success',
       });
     } catch (error) {
       next(error);

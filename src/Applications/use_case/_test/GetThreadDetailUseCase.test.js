@@ -3,6 +3,7 @@ import { describe, it, expect, vi } from 'vitest';
 import ThreadRepository from '../../../Domains/threads/ThreadRepository.js';
 import CommentRepository from '../../../Domains/comments/CommentRepository.js';
 import ReplyRepository from '../../../Domains/replies/ReplyRepository.js';
+import CommentLikeRepository from '../../../Domains/comments/CommentLikeRepository.js';
 import GetThreadDetailUseCase from '../GetThreadDetailUseCase.js';
 
 describe('GetThreadDetailUseCase', () => {
@@ -56,6 +57,7 @@ describe('GetThreadDetailUseCase', () => {
     const mockThreadRepository = new ThreadRepository();
     const mockCommentRepository = new CommentRepository();
     const mockReplyRepository = new ReplyRepository();
+    const mockCommentLikeRepository = new CommentLikeRepository();
 
     mockThreadRepository.getThreadById = vi.fn()
       .mockImplementation(() => Promise.resolve(mockThread));
@@ -63,11 +65,17 @@ describe('GetThreadDetailUseCase', () => {
       .mockImplementation(() => Promise.resolve(mockComments));
     mockReplyRepository.getRepliesByThreadId = vi.fn()
       .mockImplementation(() => Promise.resolve(mockReplies));
+    mockCommentLikeRepository.getLikesCountForComments = vi.fn()
+      .mockImplementation(() => Promise.resolve({
+        'comment-1': 2,
+        'comment-2': 0,
+      }));
 
     const getThreadDetailUseCase = new GetThreadDetailUseCase({
       threadRepository: mockThreadRepository,
       commentRepository: mockCommentRepository,
       replyRepository: mockReplyRepository,
+      commentLikeRepository: mockCommentLikeRepository,
     });
 
     // Action
@@ -86,6 +94,7 @@ describe('GetThreadDetailUseCase', () => {
           username: 'johndoe',
           date: '2021',
           content: 'comment A',
+          likeCount: 2,
           replies: [
             {
               id: 'reply-1',
@@ -106,6 +115,7 @@ describe('GetThreadDetailUseCase', () => {
           username: 'dicoding',
           date: '2021',
           content: '**komentar telah dihapus**',
+          likeCount: 0,
           replies: [],
         },
       ],
@@ -113,5 +123,6 @@ describe('GetThreadDetailUseCase', () => {
     expect(mockThreadRepository.getThreadById).toHaveBeenCalledWith(threadId);
     expect(mockCommentRepository.getCommentsByThreadId).toHaveBeenCalledWith(threadId);
     expect(mockReplyRepository.getRepliesByThreadId).toHaveBeenCalledWith(threadId);
+    expect(mockCommentLikeRepository.getLikesCountForComments).toHaveBeenCalledWith(['comment-1', 'comment-2']);
   });
 });
