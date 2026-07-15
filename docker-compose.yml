@@ -1,0 +1,23 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${PGUSER}
+      POSTGRES_PASSWORD: ${PGPASSWORD}
+      POSTGRES_DB: ${PGDATABASE}
+    ports:
+      - "${PGPORT}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  postgres_test:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${PGUSER_TEST}
+      POSTGRES_PASSWORD: ${PGPASSWORD_TEST}
+      POSTGRES_DB: ${PGDATABASE_TEST}
+    ports:
+      - "${PGPORT_TEST}:5432"
+
+volumes:
+  postgres_data:
