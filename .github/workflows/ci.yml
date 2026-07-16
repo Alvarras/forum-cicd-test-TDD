@@ -1,0 +1,59 @@
+name: Continuous Integration
+
+on:
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ${{ secrets.PGUSER_TEST || 'developer' }}
+          POSTGRES_PASSWORD: ${{ secrets.PGPASSWORD_TEST || 'supersecretpassword' }}
+          POSTGRES_DB: ${{ secrets.PGDATABASE_TEST || 'forumapi_test' }}
+        ports:
+          - ${{ secrets.PGPORT_TEST || '5433' }}:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run database migrations
+        env:
+          PGHOST: localhost
+          PGUSER: ${{ secrets.PGUSER_TEST || 'developer' }}
+          PGPASSWORD: ${{ secrets.PGPASSWORD_TEST || 'supersecretpassword' }}
+          PGDATABASE: ${{ secrets.PGDATABASE_TEST || 'forumapi_test' }}
+          PGPORT: ${{ secrets.PGPORT_TEST || '5433' }}
+        run: npm run migrate:test -- up
+
+      - name: Run tests
+        env:
+          NODE_ENV: test
+          PGHOST: localhost
+          PGUSER: ${{ secrets.PGUSER_TEST || 'developer' }}
+          PGPASSWORD: ${{ secrets.PGPASSWORD_TEST || 'supersecretpassword' }}
+          PGDATABASE: ${{ secrets.PGDATABASE_TEST || 'forumapi_test' }}
+          PGPORT: ${{ secrets.PGPORT_TEST || '5433' }}
+          ACCESS_TOKEN_KEY: ${{ secrets.ACCESS_TOKEN_KEY || 'kunci_rahasia_access_token_anda' }}
+          REFRESH_TOKEN_KEY: ${{ secrets.REFRESH_TOKEN_KEY || 'kunci_rahasia_refresh_token_anda' }}
+        run: npm test

@@ -42,6 +42,7 @@ describe('CommentLikeRepositoryPostgres', () => {
       expect(likes).toHaveLength(1);
       expect(likes[0]).toStrictEqual({
         id: 'like-123',
+        // eslint-disable-next-line camelcase
         comment_id: 'comment-123',
         owner: 'user-123',
       });
