@@ -13,11 +13,11 @@ jobs:
       postgres:
         image: postgres:16-alpine
         env:
-          POSTGRES_USER: ${{ secrets.PGUSER_TEST || 'developer' }}
-          POSTGRES_PASSWORD: ${{ secrets.PGPASSWORD_TEST || 'supersecretpassword' }}
-          POSTGRES_DB: ${{ secrets.PGDATABASE_TEST || 'forumapi_test' }}
+          POSTGRES_USER: forumRivqiTest
+          POSTGRES_PASSWORD: passwRivqi26Test
+          POSTGRES_DB: forumeNygTest
         ports:
-          - ${{ secrets.PGPORT_TEST || '5433' }}:5432
+          - 5431:5432
         options: >-
           --health-cmd pg_isready
           --health-interval 10s
